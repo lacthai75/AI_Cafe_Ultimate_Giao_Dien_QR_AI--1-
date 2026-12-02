@@ -2,7 +2,7 @@
 
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { uid } from "@/lib/format";
-import { buildSeed } from "@/lib/seed";
+import { buildSeed, mergeAddedDemoCatalog } from "@/lib/seed";
 import type {
   CollectionKey,
   Data,
@@ -64,7 +64,7 @@ export function LegacyAppStoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const raw = localStorage.getItem(DATA_KEY);
-      if (raw) setData(JSON.parse(raw) as Data);
+      if (raw) setData(mergeAddedDemoCatalog(JSON.parse(raw) as Data));
       setSessionId(localStorage.getItem(SESSION_KEY));
     } catch {
       /* dùng dữ liệu mẫu */

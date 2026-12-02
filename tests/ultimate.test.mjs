@@ -18,7 +18,7 @@ function load(module) {
 }
 const { isValidTable, snapshotLines, canTransition, makeDemoOrder, makePosOrder, limitOrders, checkQrStock } = load('@/lib/qr');
 const { forecastDaily, replenishment, answerAnalytics, ANALYTICS_QUICK_QUESTIONS } = load('@/lib/analytics');
-const { buildSeed } = load('@/lib/seed');
+const { buildSeed, mergeAddedDemoCatalog } = load('@/lib/seed');
 const product = {id:'p1',name:'Cà phê sữa',price:29000,active:true,category:'Cà phê',emoji:'☕',recipe:[{ingredientId:'i1',qty:.02}]};
 const fixture = () => ({ products:[product],ingredients:[{id:'i1',name:'Cà phê',stock:1,minStock:.3,cost:180000,unit:'kg'}],invoices:[{id:'x',createdAt:new Date().toISOString(),items:[{productId:'p1',name:'Cà phê sữa',price:29000,qty:2}],total:58000}], users:[],customers:[],suppliers:[],stockIns:[],expenses:[],debts:[],employees:[],attendance:[] });
 test('Mã bàn QR chỉ nhận bàn có trong danh sách', () => { assert.ok(isValidTable('ban-05')); assert.ok(!isValidTable('ban-99')); assert.ok(!isValidTable('../api')); });
@@ -33,6 +33,7 @@ test('Trợ lý phân tích trả lời theo dữ liệu kho và món',()=>{cons
 test('Mọi câu hỏi gợi ý đều có câu trả lời phù hợp',()=>{const data=fixture(); assert.equal(ANALYTICS_QUICK_QUESTIONS.length,8); for (const question of ANALYTICS_QUICK_QUESTIONS) assert.doesNotMatch(answerAnalytics(data,question),/Bạn có thể hỏi:/);});
 test('Trợ lý phân tích tính lương từ chấm công',()=>{const data={...fixture(),employees:[{id:'e1',name:'Nguyễn A',position:'Pha chế',phone:'',hourlyRate:30000,active:true}],attendance:[{id:'a1',employeeId:'e1',date:new Date().toISOString().slice(0,10),hours:8}]}; assert.match(answerAnalytics(data,'Tổng lương nhân viên tháng này'),/240.000đ/); assert.match(answerAnalytics(data,'Lương Nguyễn A tháng này'),/240.000đ/);});
 test('Thực đơn demo có thêm đồ uống với công thức nguyên liệu hợp lệ',()=>{const data=buildSeed(); const added=data.products.filter(p=>Number(p.id.slice(1))>=15); const ingredientIds=new Set(data.ingredients.map(i=>i.id)); assert.equal(added.length,11); assert.ok(data.products.find(p=>p.id==='p14').active); assert.ok(added.every(p=>p.active && p.recipe.length && p.recipe.every(line=>ingredientIds.has(line.ingredientId))));});
+test('Nâng cấp thực đơn cũ không ghi đè dữ liệu bán hàng hiện có',()=>{const seed=buildSeed(); const old={...seed,products:seed.products.filter(p=>Number(p.id.slice(1))<15),ingredients:seed.ingredients.filter(i=>Number(i.id.slice(1))<=11)}; const migrated=mergeAddedDemoCatalog(old); const repeated=mergeAddedDemoCatalog(migrated); assert.equal(migrated.products.length,seed.products.length); assert.equal(migrated.ingredients.length,seed.ingredients.length); assert.equal(repeated.products.length,migrated.products.length); assert.equal(repeated.invoices, migrated.invoices);});
 
 test('Không xóa đơn đang xử lý khi giới hạn lịch sử',()=>{ const base=makeDemoOrder('ban-01',snapshotLines([product],[{productId:'p1',qty:1}]),''); const old=Array.from({length:5},(_,i)=>({...base,id:String(i),createdAt:new Date(i*1000).toISOString(),status:'served'})); const pending={...base,id:'pending',createdAt:new Date(9999).toISOString()}; const reduced=limitOrders([...old,pending],3); assert.equal(reduced.length,3); assert.ok(reduced.some(o=>o.id==='pending')); });
 

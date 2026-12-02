@@ -237,3 +237,17 @@ export function buildSeed(): Data {
     attendance: buildAttendance(),
   };
 }
+
+const addedIngredientIds = new Set(["i12", "i13", "i14", "i15", "i16", "i17", "i18", "i19", "i20"]);
+const addedProductIds = new Set(["p15", "p16", "p17", "p18", "p19", "p20", "p21", "p22", "p23", "p24", "p25"]);
+
+export function mergeAddedDemoCatalog(data: Data): Data {
+  const seed = buildSeed();
+  const ingredientIds = new Set(data.ingredients.map((ingredient) => ingredient.id));
+  const productIds = new Set(data.products.map((product) => product.id));
+  return {
+    ...data,
+    ingredients: [...data.ingredients, ...seed.ingredients.filter((ingredient) => addedIngredientIds.has(ingredient.id) && !ingredientIds.has(ingredient.id))],
+    products: [...data.products, ...seed.products.filter((product) => addedProductIds.has(product.id) && !productIds.has(product.id))],
+  };
+}
