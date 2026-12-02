@@ -2,7 +2,7 @@
 
 Đây là **bản nâng cấp trực tiếp** từ `AI_Cafe_Ultimate_Giai_Doan_1.zip` (Next.js 15 / React 19 / TypeScript). Giữ lại POS, thực đơn, kho, nhà cung cấp, nhân viên, công nợ, tài khoản, hóa đơn in và báo cáo hiện có. Bổ sung giao diện mới có thể mở và thao tác.
 
-> **Lưu ý quan trọng:** Bản này chưa hoàn thành Gói 3. Chế độ DEMO cho phép thử QR + màn pha chế trong các tab **cùng trình duyệt**, không phải nhiều máy. Chế độ DATABASE có các API đơn QR dùng chung MySQL, nhưng **chưa kiểm thử với MySQL thật trong môi trường tạo ZIP**. Trạng thái được làm mới bằng polling 3,5 giây, **chưa phải WebSocket**. AI Analytics dùng thống kê baseline, **chưa phải mô hình ML hay chatbot LLM**. Thanh toán là **tiền mặt do nhân viên xác nhận**, chưa có cổng thanh toán thật.
+> **Lưu ý quan trọng:** Bản này chưa hoàn thành Gói 3. Chế độ DEMO dùng máy chủ Next.js để đồng bộ đơn QR trong mạng LAN; dữ liệu queue được giữ trong bộ nhớ máy chủ đến khi khởi động lại. Chế độ DATABASE có các API đơn QR dùng chung MySQL. Trạng thái được làm mới bằng polling 3,5 giây, **chưa phải WebSocket**. AI Analytics dùng thống kê baseline, **chưa phải mô hình ML hay chatbot LLM**. Thanh toán là **tiền mặt do nhân viên xác nhận**, chưa có cổng thanh toán thật.
 
 ## 1. Các màn hình mới
 

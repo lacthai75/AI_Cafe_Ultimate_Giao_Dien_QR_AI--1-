@@ -2,18 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, Coffee, Minus, Plus, ShoppingBag, Sparkles } from "lucide-react";
-import { buildSeed } from "@/lib/seed";
 import { formatVND } from "@/lib/format";
-import { DATA_MODE, isValidTable, makeDemoOrder, readDemoOrders, saveDemoOrders, snapshotLines, checkQrStock, tableLabel, type QrCartLine } from "@/lib/qr";
-import type { Product, Data } from "@/lib/types";
+import { DATA_MODE, isValidTable, tableLabel, type QrCartLine } from "@/lib/qr";
+import type { Product } from "@/lib/types";
 
-function localData(): Data {
-  try {
-    const raw = localStorage.getItem("cafe-manager:data:v1");
-    return raw ? JSON.parse(raw) as Data : buildSeed();
-  } catch { return buildSeed(); }
-}
-function localProducts(): Product[] { return localData().products.filter(p => p.active); }
 export function GuestOrderView({ table }: { table: string }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [cart, setCart] = useState<QrCartLine[]>([]);
@@ -26,7 +18,6 @@ export function GuestOrderView({ table }: { table: string }) {
   const total = useMemo(() => cart.reduce((sum, it) => sum + (products.find(p => p.id === it.productId)?.price ?? 0) * it.qty, 0), [cart, products]);
   useEffect(() => {
     if (!isValidTable(table)) return;
-    if (DATA_MODE === "demo") { setProducts(localProducts()); return; }
     void fetch(`/api/qr/menu?table=${encodeURIComponent(table)}`, { cache: "no-store" }).then(async r => {
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || "Không tải được thực đơn.");
@@ -45,19 +36,10 @@ export function GuestOrderView({ table }: { table: string }) {
     setBusy(true); setError("");
     try {
       let code: string;
-      if (DATA_MODE === "demo") {
-        const local = localData();
-        const items = snapshotLines(local.products, cart);
-        const missing = checkQrStock(local, readDemoOrders(), items);
-        if (missing.length) throw new Error(`Không đủ nguyên liệu: ${missing.join(", ")}.`);
-        const result = makeDemoOrder(table, items, note);
-        saveDemoOrders([...readDemoOrders(), result]); code = result.code;
-      } else {
-        const response = await fetch("/api/qr/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ table, items: cart, note }) });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "Không gửi được đơn.");
-        code = result.order.code;
-      }
+      const response = await fetch("/api/qr/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ table, items: cart, note }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Không gửi được đơn.");
+      code = result.order.code;
       setOrderCode(code); setCart([]);
     } catch (e) { setError(e instanceof Error ? e.message : "Có lỗi khi đặt món."); }
     finally { setBusy(false); }

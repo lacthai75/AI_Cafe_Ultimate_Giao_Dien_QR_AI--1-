@@ -6,10 +6,15 @@ import { currentAccount } from "@/server/auth";
 import { ApiError, errorResponse } from "@/server/http";
 import { applyAction } from "@/server/operations";
 import { guardDbMode, isSameOrigin, QR_STATE_ID, qrQueue, ordersFromJson, qrJson, concurrent } from "@/server/qr-server";
-import { isValidTable, makeDemoOrder, snapshotLines, type QrStatus, canTransition, limitOrders, checkQrStock } from "@/lib/qr";
+import { isValidTable, makeDemoOrder, snapshotLines, type QrOrder, type QrStatus, canTransition, limitOrders, checkQrStock } from "@/lib/qr";
 import type { Data } from "@/lib/types";
 export const runtime = "nodejs";
 export const maxDuration = 30;
+const demoState = globalThis as typeof globalThis & { __auraQrDemoOrders?: QrOrder[] };
+const demoOrders = () => {
+  if (!demoState.__auraQrDemoOrders) demoState.__auraQrDemoOrders = [];
+  return demoState.__auraQrDemoOrders;
+};
 
 // Hạn chế cơ bản cho demo 1 tiến trình. Production cần Redis/edge rate limit + QR token ký.
 const requests = new Map<string, { count: number; until: number }>();
@@ -28,19 +33,34 @@ async function assertStaff() {
   return user;
 }
 export async function GET() {
-  try { guardDbMode(); await assertStaff(); return NextResponse.json({ orders: await qrQueue() }); }
+  try {
+    if (process.env.NEXT_PUBLIC_DATA_MODE !== "database") return NextResponse.json({ orders: demoOrders() });
+    guardDbMode();
+    await assertStaff();
+    return NextResponse.json({ orders: await qrQueue() });
+  }
   catch (error) { return errorResponse(error); }
 }
 export async function POST(request: NextRequest) {
   try {
-    guardDbMode();
-    if (!isSameOrigin(request)) throw new ApiError(403, "Yêu cầu khác nguồn bị từ chối.");
+    if (process.env.NEXT_PUBLIC_DATA_MODE === "database" && !isSameOrigin(request)) throw new ApiError(403, "Yêu cầu khác nguồn bị từ chối.");
     rateLimit(request);
     const body = await request.json();
     if (!isValidTable(body?.table)) throw new ApiError(400, "Mã bàn không hợp lệ.");
     if (!Array.isArray(body.items) || body.items.length > 30) throw new ApiError(400, "Giỏ hàng không hợp lệ.");
     if (typeof body.note !== "string" || body.note.length > 240) throw new ApiError(400, "Ghi chú quá dài.");
     const cart = body.items.map((it: Record<string, unknown>) => ({ productId: it?.productId, qty: it?.qty }));
+    if (process.env.NEXT_PUBLIC_DATA_MODE !== "database") {
+      const data = (await import("@/lib/seed")).buildSeed();
+      const items = snapshotLines(data.products, cart);
+      const previous = demoOrders();
+      const missing = checkQrStock(data, previous, items);
+      if (missing.length) throw new ApiError(409, `Không đủ nguyên liệu: ${missing.join(", ")}.`);
+      const order = makeDemoOrder(body.table, items, body.note);
+      demoState.__auraQrDemoOrders = limitOrders([...previous, order]);
+      return NextResponse.json({ order }, { status: 201 });
+    }
+    guardDbMode();
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
         const order = await db.$transaction(async tx => {
@@ -68,8 +88,19 @@ export async function POST(request: NextRequest) {
 }
 export async function PATCH(request: NextRequest) {
   try {
+    if (process.env.NEXT_PUBLIC_DATA_MODE === "database" && !isSameOrigin(request)) throw new ApiError(403, "Yêu cầu khác nguồn bị từ chối.");
+    if (process.env.NEXT_PUBLIC_DATA_MODE !== "database") {
+      const body = await request.json();
+      if (typeof body.id !== "string" || !["preparing", "ready", "served", "cancelled"].includes(body.status)) throw new ApiError(400, "Trạng thái không hợp lệ.");
+      const orders = demoOrders();
+      const order = orders.find(o => o.id === body.id);
+      if (!order) throw new ApiError(404, "Không tìm thấy đơn.");
+      if (!canTransition(order.status, body.status)) throw new ApiError(409, "Đơn đã thay đổi trạng thái, hãy tải lại.");
+      const updated = { ...order, status: body.status as QrStatus, updatedAt: new Date().toISOString(), ...(body.status === "served" ? { invoiceCode: "Đã lưu hóa đơn demo" } : {}) };
+      demoState.__auraQrDemoOrders = orders.map(o => o.id === body.id ? updated : o);
+      return NextResponse.json({ order: updated });
+    }
     guardDbMode();
-    if (!isSameOrigin(request)) throw new ApiError(403, "Yêu cầu khác nguồn bị từ chối.");
     const user = await assertStaff();
     const body = await request.json();
     if (typeof body.id !== "string" || body.id.length > 64 || !["preparing", "ready", "served", "cancelled"].includes(body.status)) throw new ApiError(400, "Trạng thái không hợp lệ.");
