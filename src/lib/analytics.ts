@@ -3,6 +3,16 @@ import { addDays, toISODate } from "@/lib/format";
 import { invoiceDate, sum, topProducts, profitBetween, payrollForMonth } from "@/lib/selectors";
 
 export type DailyPoint = { date: string; actual: number | null; forecast: number | null };
+export const ANALYTICS_QUICK_QUESTIONS = [
+  "Doanh thu hôm nay?",
+  "Doanh thu 7 ngày gần nhất?",
+  "Dự báo doanh thu tuần tới?",
+  "Doanh thu 30 ngày gần nhất?",
+  "Món bán chạy nhất tuần này?",
+  "Lợi nhuận gộp 7 ngày?",
+  "Kho cần nhập thêm gì?",
+  "Tổng lương nhân viên tháng này?",
+];
 /** Baseline 7 ngày: cùng thứ tuần trước (nếu có), sau đó dùng trung bình toàn bộ ngày có dữ liệu.
  * Không phải AI/ML đã huấn luyện; cần nhiều dữ liệu thực để đánh giá độ tin cậy.
  */

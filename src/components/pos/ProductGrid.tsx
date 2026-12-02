@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { SearchBox } from "@/components/ui";
 import { formatVND } from "@/lib/format";
 import type { Product } from "@/lib/types";
+import { ProductArtwork } from "./ProductArtwork";
 
 interface Props {
   products: Product[];
@@ -33,7 +34,7 @@ export function ProductGrid({ products, onAdd }: Props) {
       <div className="product-grid">
         {visible.map((p) => (
           <button key={p.id} className={`product-card${p.active ? "" : " off"}`} disabled={!p.active} onClick={() => onAdd(p)}>
-            <span className="product-emoji">{p.emoji}</span>
+            <ProductArtwork product={p} />
             <span className="product-name">{p.name}</span>
             <span className="product-price">{p.active ? formatVND(p.price) : "Tạm hết"}</span>
           </button>

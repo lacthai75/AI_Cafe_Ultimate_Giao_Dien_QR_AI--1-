@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AlertTriangle, ArrowUpRight, Bot, ChartNoAxesCombined, Lightbulb, PackageOpen, Sparkles, WandSparkles } from "lucide-react";
-import { forecastDaily, businessInsights, replenishment, answerAnalytics } from "@/lib/analytics";
+import { forecastDaily, businessInsights, replenishment, answerAnalytics, ANALYTICS_QUICK_QUESTIONS } from "@/lib/analytics";
 import { formatNumber, formatVND } from "@/lib/format";
 import { useStore } from "@/store/AppStore";
 
@@ -23,13 +23,8 @@ function Answer({ question, fullData }: { question: string; fullData: Parameters
 }
 export function AnalyticsView() {
   const { data } = useStore();
-  const [question, setQuestion] = useState("Doanh thu 7 ngày và dự báo tuần tới?");
+  const [question, setQuestion] = useState(ANALYTICS_QUICK_QUESTIONS[0]);
   const [customQuestion, setCustomQuestion] = useState("");
-  const quickQuestions = [
-    "Doanh thu 7 ngày và dự báo tuần tới?",
-    "Món nào bán chạy nhất tuần này?",
-    "Kho cần nhập thêm gì?",
-  ];
   const points = useMemo(() => forecastDaily(data.invoices), [data.invoices]);
   const insights = useMemo(() => businessInsights(data), [data]);
   const needs = useMemo(() => replenishment(data), [data]);
@@ -37,6 +32,6 @@ export function AnalyticsView() {
   <div className="u-panel u-notice"><Sparkles size={19}/><div><strong>Phân tích minh bạch:</strong> phiên bản này dùng thuật toán thống kê đơn giản, <strong>chưa phải mô hình AI/ML được huấn luyện</strong> và chưa có chatbot LLM. Dữ liệu khởi tạo là dữ liệu mẫu {insights.sampleDays} ngày, không dùng dự báo này để quyết định mua hàng thật.</div></div>
   <div className="u-metric-grid"><div className="u-metric"><span>DOANH THU 7 NGÀY</span><strong>{formatVND(insights.revenue)}</strong><small>Ghi nhận từ {insights.orders} hóa đơn</small></div><div className="u-metric"><span>DỰ BÁO 7 NGÀY TỚI</span><strong>{formatVND(insights.expected)}</strong><small>Baseline theo thứ tuần trước</small></div><div className="u-metric"><span>NGUYÊN LIỆU CẦN XEM XÉT</span><strong>{insights.needs.length}</strong><small>Đề xuất cho 7 ngày tới</small></div></div>
   <div className="u-analytics-grid"><div className="u-panel u-padding"><div className="u-panel-heading"><div><span className="u-eyebrow">DOANH THU & DỰ BÁO</span><h2>Biến động 21 ngày</h2></div><span className="u-tag">Baseline · 7 ngày tới</span></div><ForecastChart values={points}/><p className="u-chart-info">Đường liền: doanh thu đã ghi nhận. Đường đứt: số dự báo từ cùng thứ tuần trước (hoặc trung bình khi thiếu dữ liệu).</p></div><div className="u-panel u-padding"><div className="u-panel-heading"><div><span className="u-eyebrow">ĐỀ XUẤT CHO QUẢN LÝ</span><h2>Hành động ưu tiên</h2></div><PackageOpen size={21}/></div>{needs.slice(0, 5).map(item => <div className="u-replenish" key={item.id}><div><strong>{item.name}</strong><small>Hiện còn {formatNumber(item.stock)} {item.unit}</small></div><span className={item.buy ? "u-tag u-tag-warning" : "u-tag"}>{item.buy ? `+${formatNumber(item.buy)} ${item.unit}` : "Đủ mức"}</span></div>)}<Link className="u-ghost-link" href="/kho">Mở quản lý tồn kho <ArrowUpRight size={15}/></Link></div></div>
-  <div className="u-panel u-padding u-assistant"><div className="u-assistant-top"><div className="u-assistant-avatar"><Bot size={23}/></div><div><span className="u-eyebrow">BUSINESS ASSISTANT · PHÂN TÍCH CỤC BỘ</span><h2>Hỏi dữ liệu quán</h2></div></div><p>Chọn câu hỏi có sẵn hoặc nhập câu hỏi bằng ngôn ngữ tự nhiên.</p><div className="u-questions">{quickQuestions.map(q => <button type="button" key={q} onClick={() => { setQuestion(q); setCustomQuestion(q); }} className={q === question ? "active" : ""}>{q}</button>)}</div><form className="u-analytics-input" onSubmit={e => { e.preventDefault(); if (!customQuestion.trim()) return; setQuestion(customQuestion.trim()); }}><input aria-label="Câu hỏi phân tích" value={customQuestion} onChange={e => setCustomQuestion(e.target.value)} placeholder="Ví dụ: Lương nhân viên tháng này?"/><button type="submit" disabled={!customQuestion.trim()}>Phân tích</button></form><div className="u-answer"><WandSparkles size={20}/><div><strong>Phân tích nhanh</strong><p><Answer question={question} fullData={data}/></p></div></div></div>
+  <div className="u-panel u-padding u-assistant"><div className="u-assistant-top"><div className="u-assistant-avatar"><Bot size={23}/></div><div><span className="u-eyebrow">BUSINESS ASSISTANT · PHÂN TÍCH CỤC BỘ</span><h2>Hỏi dữ liệu quán</h2></div></div><p>Chọn câu hỏi có sẵn hoặc nhập câu hỏi bằng ngôn ngữ tự nhiên.</p><div className="u-questions">{ANALYTICS_QUICK_QUESTIONS.map(q => <button type="button" key={q} onClick={() => { setQuestion(q); setCustomQuestion(q); }} className={q === question ? "active" : ""}>{q}</button>)}</div><form className="u-analytics-input" onSubmit={e => { e.preventDefault(); if (!customQuestion.trim()) return; setQuestion(customQuestion.trim()); }}><input aria-label="Câu hỏi phân tích" value={customQuestion} onChange={e => setCustomQuestion(e.target.value)} placeholder="Ví dụ: Lương nhân viên tháng này?"/><button type="submit" disabled={!customQuestion.trim()}>Phân tích</button></form><div className="u-answer"><WandSparkles size={20}/><div><strong>Phân tích nhanh</strong><p><Answer question={question} fullData={data}/></p></div></div></div>
   </div>;
 }

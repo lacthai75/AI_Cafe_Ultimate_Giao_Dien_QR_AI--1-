@@ -17,7 +17,7 @@ function load(module) {
  return m.exports;
 }
 const { isValidTable, snapshotLines, canTransition, makeDemoOrder, makePosOrder, limitOrders, checkQrStock } = load('@/lib/qr');
-const { forecastDaily, replenishment, answerAnalytics } = load('@/lib/analytics');
+const { forecastDaily, replenishment, answerAnalytics, ANALYTICS_QUICK_QUESTIONS } = load('@/lib/analytics');
 const product = {id:'p1',name:'Cà phê sữa',price:29000,active:true,category:'Cà phê',emoji:'☕',recipe:[{ingredientId:'i1',qty:.02}]};
 const fixture = () => ({ products:[product],ingredients:[{id:'i1',name:'Cà phê',stock:1,minStock:.3,cost:180000,unit:'kg'}],invoices:[{id:'x',createdAt:new Date().toISOString(),items:[{productId:'p1',name:'Cà phê sữa',price:29000,qty:2}],total:58000}], users:[],customers:[],suppliers:[],stockIns:[],expenses:[],debts:[],employees:[],attendance:[] });
 test('Mã bàn QR chỉ nhận bàn có trong danh sách', () => { assert.ok(isValidTable('ban-05')); assert.ok(!isValidTable('ban-99')); assert.ok(!isValidTable('../api')); });
@@ -29,6 +29,7 @@ test('Đơn POS được chuyển sang pha chế mà không trùng hóa đơn',(
 test('Dự báo baseline có 14 ngày lịch sử và 7 ngày tương lai', () => { const points = forecastDaily(fixture().invoices, new Date(), 7); assert.equal(points.length,21); assert.equal(points.filter(x => x.forecast !== null).length,7); assert.ok(points.every(x => x.forecast === null || x.forecast >= 0)); });
 test('Nhu cầu nguyên liệu tính từ công thức và hóa đơn, không âm',()=>{const data=fixture(); const r=replenishment(data,7); assert.equal(r.length,1); assert.ok(r[0].usage>0); assert.ok(r[0].buy>=0);});
 test('Trợ lý phân tích trả lời theo dữ liệu kho và món',()=>{const data=fixture(); assert.match(answerAnalytics(data,'Kho cần nhập gì?'),/Cần xem xét|không có/); assert.match(answerAnalytics(data,'Món nào bán chạy?'),/Top 5 món|Chưa có/); assert.match(answerAnalytics(data,'Doanh thu hôm nay'),/Hôm nay/);});
+test('Mọi câu hỏi gợi ý đều có câu trả lời phù hợp',()=>{const data=fixture(); assert.equal(ANALYTICS_QUICK_QUESTIONS.length,8); for (const question of ANALYTICS_QUICK_QUESTIONS) assert.doesNotMatch(answerAnalytics(data,question),/Bạn có thể hỏi:/);});
 test('Trợ lý phân tích tính lương từ chấm công',()=>{const data={...fixture(),employees:[{id:'e1',name:'Nguyễn A',position:'Pha chế',phone:'',hourlyRate:30000,active:true}],attendance:[{id:'a1',employeeId:'e1',date:new Date().toISOString().slice(0,10),hours:8}]}; assert.match(answerAnalytics(data,'Tổng lương nhân viên tháng này'),/240.000đ/); assert.match(answerAnalytics(data,'Lương Nguyễn A tháng này'),/240.000đ/);});
 
 test('Không xóa đơn đang xử lý khi giới hạn lịch sử',()=>{ const base=makeDemoOrder('ban-01',snapshotLines([product],[{productId:'p1',qty:1}]),''); const old=Array.from({length:5},(_,i)=>({...base,id:String(i),createdAt:new Date(i*1000).toISOString(),status:'served'})); const pending={...base,id:'pending',createdAt:new Date(9999).toISOString()}; const reduced=limitOrders([...old,pending],3); assert.equal(reduced.length,3); assert.ok(reduced.some(o=>o.id==='pending')); });
