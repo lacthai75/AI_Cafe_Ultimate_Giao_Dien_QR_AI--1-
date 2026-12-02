@@ -366,7 +366,8 @@ body { background: #f6f7f4; }
 .u-table { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 135px; padding: 10px; border: 1px solid #e6ede5; border-radius: 15px; background: #f8faf7; transition: .15s; }
 .u-table:hover { border-color: #9cbaaa; background: #f0f7f1; }
 .u-table.selected { border: 2px solid #41876b; background: #eaf4ed; box-shadow: 0 7px 20px #427c5220; }
-.u-table-icon { color: #4b886c; font-size: 27px; }
+.u-table-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 13px; background: #e8f2ea; color: #4b886c; }
+.u-table-icon svg { display: block; }
 .u-table strong { font-size: 13px; }
 .u-table small { color: #7b9a85; font-size: 11px; }
 .u-table small.u-table-busy { color: #c47b42; }
