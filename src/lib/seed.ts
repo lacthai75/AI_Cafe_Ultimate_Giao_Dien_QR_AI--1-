@@ -43,6 +43,15 @@ const ingredients: Ingredient[] = [
   { id: "i9", name: "Trân châu", unit: "kg", stock: 3.5, minStock: 2, cost: 60000 },
   { id: "i10", name: "Ly nhựa 500ml", unit: "cái", stock: 240, minStock: 150, cost: 700 },
   { id: "i11", name: "Kem whipping", unit: "hộp", stock: 4, minStock: 3, cost: 95000 },
+  { id: "i12", name: "Bột cacao", unit: "kg", stock: 2.5, minStock: 1, cost: 180000 },
+  { id: "i13", name: "Siro caramel", unit: "lít", stock: 2, minStock: 0.5, cost: 85000 },
+  { id: "i14", name: "Vải ngâm", unit: "hộp", stock: 5, minStock: 2, cost: 50000 },
+  { id: "i15", name: "Chanh tươi", unit: "kg", stock: 4, minStock: 1, cost: 30000 },
+  { id: "i16", name: "Mật ong", unit: "lít", stock: 1.5, minStock: 0.5, cost: 150000 },
+  { id: "i17", name: "Siro dâu", unit: "lít", stock: 2, minStock: 0.5, cost: 85000 },
+  { id: "i18", name: "Muối biển", unit: "kg", stock: 1, minStock: 0.2, cost: 20000 },
+  { id: "i19", name: "Bơ tươi", unit: "kg", stock: 3, minStock: 1, cost: 60000 },
+  { id: "i20", name: "Đường đen", unit: "kg", stock: 2, minStock: 0.5, cost: 45000 },
 ];
 
 const products: Product[] = [
@@ -59,7 +68,18 @@ const products: Product[] = [
   { id: "p11", name: "Bánh croissant", category: "Bánh ngọt", price: 35000, emoji: "🥐", active: true, recipe: [] },
   { id: "p12", name: "Tiramisu", category: "Bánh ngọt", price: 48000, emoji: "🍰", active: true, recipe: [{ ingredientId: "i11", qty: 0.1 }] },
   { id: "p13", name: "Nước suối", category: "Khác", price: 12000, emoji: "💧", active: true, recipe: [] },
-  { id: "p14", name: "Sinh tố bơ", category: "Khác", price: 45000, emoji: "🥑", active: false, recipe: [] },
+  { id: "p14", name: "Sinh tố bơ", category: "Khác", price: 45000, emoji: "🥑", active: true, recipe: [{ ingredientId: "i19", qty: 0.18 }, { ingredientId: "i3", qty: 0.05 }, { ingredientId: "i10", qty: 1 }] },
+  { id: "p15", name: "Espresso", category: "Cà phê", price: 32000, emoji: "☕", active: true, recipe: [{ ingredientId: "i2", qty: 0.036 }, { ingredientId: "i10", qty: 1 }] },
+  { id: "p16", name: "Cà phê muối", category: "Cà phê", price: 39000, emoji: "☕", active: true, recipe: [{ ingredientId: "i1", qty: 0.02 }, { ingredientId: "i4", qty: 0.04 }, { ingredientId: "i11", qty: 0.03 }, { ingredientId: "i18", qty: 0.001 }, { ingredientId: "i10", qty: 1 }] },
+  { id: "p17", name: "Mocha", category: "Cà phê", price: 49000, emoji: "🍫", active: true, recipe: [{ ingredientId: "i2", qty: 0.018 }, { ingredientId: "i3", qty: 0.15 }, { ingredientId: "i12", qty: 0.012 }, { ingredientId: "i11", qty: 0.02 }, { ingredientId: "i10", qty: 1 }] },
+  { id: "p18", name: "Caramel macchiato", category: "Cà phê", price: 52000, emoji: "🥤", active: true, recipe: [{ ingredientId: "i2", qty: 0.018 }, { ingredientId: "i3", qty: 0.18 }, { ingredientId: "i13", qty: 0.02 }, { ingredientId: "i10", qty: 1 }] },
+  { id: "p19", name: "Trà vải", category: "Trà & Matcha", price: 42000, emoji: "🧋", active: true, recipe: [{ ingredientId: "i6", qty: 0.01 }, { ingredientId: "i14", qty: 0.2 }, { ingredientId: "i5", qty: 0.015 }, { ingredientId: "i10", qty: 1 }] },
+  { id: "p20", name: "Trà chanh mật ong", category: "Trà & Matcha", price: 39000, emoji: "🍋", active: true, recipe: [{ ingredientId: "i6", qty: 0.01 }, { ingredientId: "i15", qty: 0.03 }, { ingredientId: "i16", qty: 0.025 }, { ingredientId: "i10", qty: 1 }] },
+  { id: "p21", name: "Trà dâu", category: "Trà & Matcha", price: 42000, emoji: "🍓", active: true, recipe: [{ ingredientId: "i6", qty: 0.01 }, { ingredientId: "i17", qty: 0.025 }, { ingredientId: "i15", qty: 0.015 }, { ingredientId: "i5", qty: 0.01 }, { ingredientId: "i10", qty: 1 }] },
+  { id: "p22", name: "Matcha đá xay", category: "Trà & Matcha", price: 55000, emoji: "🍵", active: true, recipe: [{ ingredientId: "i8", qty: 0.01 }, { ingredientId: "i3", qty: 0.16 }, { ingredientId: "i11", qty: 0.03 }, { ingredientId: "i10", qty: 1 }] },
+  { id: "p23", name: "Matcha trân châu", category: "Trà & Matcha", price: 52000, emoji: "🧋", active: true, recipe: [{ ingredientId: "i8", qty: 0.008 }, { ingredientId: "i3", qty: 0.12 }, { ingredientId: "i9", qty: 0.05 }, { ingredientId: "i5", qty: 0.015 }, { ingredientId: "i10", qty: 1 }] },
+  { id: "p24", name: "Cacao sữa đá", category: "Cà phê", price: 42000, emoji: "🍫", active: true, recipe: [{ ingredientId: "i12", qty: 0.015 }, { ingredientId: "i3", qty: 0.15 }, { ingredientId: "i4", qty: 0.03 }, { ingredientId: "i10", qty: 1 }] },
+  { id: "p25", name: "Sữa tươi trân châu đường đen", category: "Trà & Matcha", price: 49000, emoji: "🧋", active: true, recipe: [{ ingredientId: "i3", qty: 0.2 }, { ingredientId: "i9", qty: 0.05 }, { ingredientId: "i20", qty: 0.03 }, { ingredientId: "i10", qty: 1 }] },
 ];
 
 const customers: Customer[] = [

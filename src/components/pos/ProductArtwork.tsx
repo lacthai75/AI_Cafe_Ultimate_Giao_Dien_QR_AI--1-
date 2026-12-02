@@ -13,13 +13,19 @@ type ArtworkStyle = {
 
 function getArtworkStyle(product: Product): ArtworkStyle {
   const name = product.name.toLocaleLowerCase("vi");
-  if (name.includes("matcha")) return { background: "#e5efdc", accent: "#9bb77d", drink: "#78934d", top: "#bad39a", iced: true };
+  if (name.includes("matcha")) return { background: "#e5efdc", accent: "#9bb77d", drink: "#78934d", top: "#bad39a", iced: true, pearls: name.includes("trân châu") };
+  if (name.includes("mocha") || name.includes("cacao")) return { background: "#eee2d8", accent: "#bd9675", drink: "#68412d", top: "#9f6b49", iced: true };
+  if (name.includes("caramel")) return { background: "#f4e6d7", accent: "#d0a16c", drink: "#b57a43", top: "#e1b77f", iced: true };
+  if (name.includes("vải")) return { background: "#f0e5e9", accent: "#c89eae", drink: "#c88b9c", top: "#e8c1bc", iced: true, garnish: "#dcadbb" };
+  if (name.includes("chanh") || name.includes("dâu")) return { background: "#f7edd9", accent: "#d7b86f", drink: "#c99444", top: "#e6c87e", iced: true, garnish: name.includes("dâu") ? "#db7773" : "#b9c86c" };
   if (name.includes("đào")) return { background: "#f8e6d9", accent: "#e5a56e", drink: "#d68b48", top: "#f2c487", iced: true, garnish: "#ec9d78" };
   if (name.includes("trà sữa")) return { background: "#f2e7dc", accent: "#cda986", drink: "#b7835b", top: "#d6b38d", iced: true, pearls: true };
+  if (name.includes("sữa tươi trân châu")) return { background: "#f2e7dc", accent: "#cda986", drink: "#b7835b", top: "#d6b38d", iced: true, pearls: true };
   if (name.includes("trà đen")) return { background: "#ebe3d8", accent: "#b8a188", drink: "#80533a", top: "#b17b53", iced: true };
   if (name.includes("nước suối")) return { background: "#e2f0f3", accent: "#91c4d2", drink: "#8dc9db", top: "#b8e3e9", iced: true };
   if (name.includes("sinh tố bơ")) return { background: "#e8eedb", accent: "#b0bd79", drink: "#91a653", top: "#c3d08b", iced: false };
   if (name.includes("americano") || name.includes("cà phê đen")) return { background: "#ece3d9", accent: "#bc9a78", drink: "#513122", top: "#70442d", iced: true };
+  if (name.includes("espresso")) return { background: "#ece3d9", accent: "#bc9a78", drink: "#513122", top: "#70442d", iced: false };
   return { background: "#f1e7de", accent: "#c69b76", drink: "#a66b43", top: "#d1a37c", iced: false };
 }
 
