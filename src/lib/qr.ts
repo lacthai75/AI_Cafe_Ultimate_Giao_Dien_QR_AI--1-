@@ -5,6 +5,7 @@ export type QrLine = { productId: string; name: string; price: number; qty: numb
 export type QrOrder = {
   id: string; code: string; table: string; createdAt: string; updatedAt: string;
   status: QrStatus; items: QrLine[]; total: number; note: string; invoiceCode?: string;
+  source?: "qr" | "pos";
 };
 export type QrCartLine = { productId: string; qty: number };
 export const QR_KEY = "ai-cafe-ultimate:qr-orders:v2";
@@ -69,6 +70,16 @@ export function makeDemoOrder(table: string, items: QrLine[], note: string): QrO
   const uuid = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
   return {
     id: uuid, code: `QR-${uuid.slice(0, 8).toUpperCase()}`, table, createdAt: timestamp, updatedAt: timestamp,
-    status: "pending", items, total: items.reduce((sum, it) => sum + it.price * it.qty, 0), note: note.slice(0, 240),
+    status: "pending", items, total: items.reduce((sum, it) => sum + it.price * it.qty, 0), note: note.slice(0, 240), source: "qr",
+  };
+}
+
+export function makePosOrder(table: string, items: QrLine[], invoiceCode: string): QrOrder {
+  const timestamp = new Date().toISOString();
+  const uuid = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  return {
+    id: uuid, code: `POS-${invoiceCode}`, table, createdAt: timestamp, updatedAt: timestamp,
+    status: "pending", items, total: items.reduce((sum, it) => sum + it.price * it.qty, 0),
+    note: "Đơn bán trực tiếp tại quầy", invoiceCode, source: "pos",
   };
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Banknote, CreditCard, Landmark, NotebookPen } from "lucide-react";
 import { Modal, NumberInput } from "@/components/ui";
 import { formatVND } from "@/lib/format";
@@ -25,6 +25,7 @@ const METHODS: { id: PaymentMethod; label: string; icon: typeof Banknote }[] = [
 export function PaymentModal({ total, hasCustomer, onClose, onConfirm, busy, error }: Props) {
   const [method, setMethod] = useState<PaymentMethod>("cash");
   const [received, setReceived] = useState(total);
+  useEffect(() => setReceived(total), [total]);
   const change = received - total;
   const debtBlocked = method === "debt" && !hasCustomer;
   const cashShort = method === "cash" && received < total;

@@ -43,7 +43,7 @@ export function useOrderBoard() {
     setBusy(order.id); setError("");
     try {
       if (DATA_MODE === "demo") {
-        if (next === "served") {
+        if (next === "served" && order.source !== "pos") {
           await createInvoice({ items: order.items.map(i => ({ ...i })), discount: 0, method: "cash", table: order.table });
         }
       }

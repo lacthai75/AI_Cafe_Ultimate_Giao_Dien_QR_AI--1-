@@ -6,7 +6,7 @@ import { currentAccount } from "@/server/auth";
 import { ApiError, errorResponse } from "@/server/http";
 import { applyAction } from "@/server/operations";
 import { guardDbMode, isSameOrigin, QR_STATE_ID, qrQueue, ordersFromJson, qrJson, concurrent } from "@/server/qr-server";
-import { isValidTable, makeDemoOrder, snapshotLines, type QrOrder, type QrStatus, canTransition, limitOrders, checkQrStock } from "@/lib/qr";
+import { isValidTable, makeDemoOrder, makePosOrder, snapshotLines, type QrOrder, type QrStatus, canTransition, limitOrders, checkQrStock } from "@/lib/qr";
 import type { Data } from "@/lib/types";
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -46,6 +46,36 @@ export async function POST(request: NextRequest) {
     if (process.env.NEXT_PUBLIC_DATA_MODE === "database" && !isSameOrigin(request)) throw new ApiError(403, "Yêu cầu khác nguồn bị từ chối.");
     rateLimit(request);
     const body = await request.json();
+    if (body?.source === "pos") {
+      if (process.env.NEXT_PUBLIC_DATA_MODE === "database") {
+        const user = await currentAccount();
+        if (!user) throw new ApiError(401, "Vui lòng đăng nhập để chuyển đơn sang pha chế.");
+        if (!["owner", "admin", "cashier"].includes(user.role)) throw new ApiError(403, "Bạn không có quyền chuyển đơn.");
+      }
+      if (!Array.isArray(body.items) || body.items.length > 30) throw new ApiError(400, "Giỏ hàng không hợp lệ.");
+      if (typeof body.table !== "string" || body.table.length > 80) throw new ApiError(400, "Bàn không hợp lệ.");
+      if (typeof body.invoiceCode !== "string" || body.invoiceCode.length > 64) throw new ApiError(400, "Mã hóa đơn không hợp lệ.");
+      if (process.env.NEXT_PUBLIC_DATA_MODE !== "database") {
+        const data = (await import("@/lib/seed")).buildSeed();
+        const items = snapshotLines(data.products, body.items);
+        const previous = demoOrders();
+        demoState.__auraQrDemoOrders = limitOrders([...previous, makePosOrder(body.table, items, body.invoiceCode)]);
+        return NextResponse.json({ order: demoState.__auraQrDemoOrders.at(-1) }, { status: 201 });
+      }
+      const main = await db.appState.findUnique({ where: { id: "main" } });
+      if (!main) throw new ApiError(503, "Chưa có dữ liệu thực đơn.");
+      const items = snapshotLines((main.payload as unknown as Data).products, body.items);
+      const state = await db.appState.findUnique({ where: { id: QR_STATE_ID } });
+      const previous = ordersFromJson(state?.payload);
+      const order = makePosOrder(body.table, items, body.invoiceCode);
+      const payload = qrJson(limitOrders([...previous, order]));
+      if (state) {
+        await db.appState.update({ where: { id: QR_STATE_ID }, data: { payload, version: { increment: 1 } } });
+      } else {
+        await db.appState.create({ data: { id: QR_STATE_ID, payload } });
+      }
+      return NextResponse.json({ order }, { status: 201 });
+    }
     if (!isValidTable(body?.table)) throw new ApiError(400, "Mã bàn không hợp lệ.");
     if (!Array.isArray(body.items) || body.items.length > 30) throw new ApiError(400, "Giỏ hàng không hợp lệ.");
     if (typeof body.note !== "string" || body.note.length > 240) throw new ApiError(400, "Ghi chú quá dài.");
@@ -114,7 +144,7 @@ export async function PATCH(request: NextRequest) {
           if (!order) throw new ApiError(404, "Không tìm thấy đơn.");
           if (!canTransition(order.status, body.status)) throw new ApiError(409, "Đơn đã thay đổi trạng thái, hãy tải lại.");
           let invoiceCode: string | undefined;
-          if (body.status === "served") {
+          if (body.status === "served" && order.source !== "pos") {
             const main = await tx.appState.findUnique({ where: { id: "main" } });
             if (!main) throw new ApiError(503, "Chưa có dữ liệu hệ thống.");
             const applied = applyAction(main.payload as unknown as Data, {

@@ -383,6 +383,8 @@ body { background: #f6f7f4; }
 .u-kitchen-stats span { font-size: 12px; color: #839186; }
 .u-kitchen-stats strong { font-size: 29px; margin-left: auto; color: #244e3c; }
 .u-kitchen-stats svg { color: #8bb6a0; }
+.u-kitchen-heading { margin-bottom: 14px; }
+.u-kitchen-heading h1 { margin: 0; }
 .u-kanban { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; align-items: start; }
 .u-lane { background: #eff4ef; border-radius: 15px; min-width: 0; padding: 13px; min-height: 380px; }
 .u-lane > header { display: flex; align-items: center; gap: 11px; padding: 6px 6px 16px; }
@@ -433,6 +435,11 @@ body { background: #f6f7f4; }
 .u-answer > svg { color: #458365; flex-shrink: 0; }
 .u-answer strong { font-size: 13px; }
 .u-answer p { margin: 8px 0 0; font-size: 13px; line-height: 1.7; color: #577762; }
+.u-analytics-input { display: flex; gap: 8px; margin: 0 0 16px; }
+.u-analytics-input input { flex: 1; min-width: 0; border: 1px solid #dfe8df; background: white; border-radius: 9px; padding: 11px 12px; outline: none; }
+.u-analytics-input input:focus { border-color: #70a184; box-shadow: 0 0 0 3px #70a18418; }
+.u-analytics-input button { border: 0; border-radius: 9px; background: #276a52; color: white; padding: 10px 14px; font-size: 12px; font-weight: 800; }
+.u-analytics-input button:disabled { opacity: .45; cursor: not-allowed; }
 /* Mobile customer ordering */
 .u-guest { min-height: 100vh; background: #f6f7f3; color: #1b3f30; }
 .u-guest-hero { background: radial-gradient(circle at 90% 10%, #3d84623d, transparent 37%), linear-gradient(130deg,#174534,#2c7457); color: white; padding: 25px max(24px, calc((100vw - 790px)/2)) 54px; position: relative; }

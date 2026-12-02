@@ -143,7 +143,8 @@ export function LegacyAppStoreProvider({ children }: { children: ReactNode }) {
       const snapshotItems = draft.items.map(it => {
         const p = data.products.find(p => p.id === it.productId);
         const cost = p?.recipe.reduce((total, r) => total + r.qty * (data.ingredients.find(ing => ing.id === r.ingredientId)?.cost ?? 0), 0) ?? 0;
-        return { ...it, cost: Math.round(cost * 100) / 100 };
+        if (!p) throw new Error("Món không tồn tại.");
+        return { productId: p.id, name: p.name, price: p.price, qty: it.qty, cost: Math.round(cost * 100) / 100 };
       });
       const subtotal = snapshotItems.reduce((s, i) => s + i.price * i.qty, 0);
       const discount = Math.min(draft.discount, subtotal);

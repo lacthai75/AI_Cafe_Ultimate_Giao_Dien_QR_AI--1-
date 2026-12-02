@@ -56,10 +56,22 @@ export function PosView() {
 
   async function confirm(method: PaymentMethod) {
     if (busy) return;
+    if (!items.length) {
+      setPaymentError("Giỏ hàng trống. Hãy chọn ít nhất một món.");
+      return;
+    }
     setBusy(true);
     setPaymentError("");
     try {
       const invoice = await createInvoice({ items, customerId: customerId || undefined, discount, method, table });
+      await fetch("/api/qr/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source: "pos", table, items: items.map(i => ({ productId: i.productId, qty: i.qty })), invoiceCode: invoice.code }),
+      }).then(async response => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Không chuyển được đơn sang pha chế.");
+      });
       setPaying(false);
       setCartOpen(false);
       setDone(invoice);

@@ -48,9 +48,9 @@ export function CartPanel(p: Props) {
       <div style={{ padding: "0 18px" }} className="form-row">
         <Field label="Bàn / Hình thức">
           <select className="select" value={p.table} onChange={(e) => p.onTable(e.target.value)}>
-            <option>Mang đi</option>
+            <option value="Mang đi">Mang đi</option>
             {Array.from({ length: 12 }, (_, i) => (
-              <option key={i}>Bàn {i + 1}</option>
+              <option key={i} value={`ban-${String(i + 1).padStart(2, "0")}`}>Bàn {i + 1}</option>
             ))}
           </select>
         </Field>
