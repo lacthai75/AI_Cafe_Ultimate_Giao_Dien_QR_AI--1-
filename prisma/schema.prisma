@@ -1,0 +1,61 @@
+// Giai đoạn 1: lưu dữ liệu UI cũ ở trạng thái JSON có version để bảo toàn giao diện.
+// Account và Session tách riêng để KHÔNG lưu mật khẩu trong payload gửi đến client.
+// Những bảng quan hệ mới được đưa vào từng giai đoạn theo migration riêng.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model AppState {
+  id        String   @id @db.VarChar(32)
+  payload   Json
+  version   Int      @default(1)
+  updatedAt DateTime @updatedAt
+}
+
+model Account {
+  id           String    @id @db.VarChar(64)
+  username     String    @unique @db.VarChar(64)
+  displayName  String    @db.VarChar(191)
+  passwordHash String    @db.VarChar(255)
+  role         String    @db.VarChar(24)
+  active       Boolean   @default(true)
+  sessions     Session[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Session {
+  id        String   @id @db.VarChar(64) // SHA-256(token), không lưu token thô
+  accountId String   @db.VarChar(64)
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([accountId])
+  @@index([expiresAt])
+}
+
+model StockMovement {
+  id           String   @id @db.VarChar(64)
+  ingredientId String   @db.VarChar(64)
+  delta        Decimal  @db.Decimal(18, 3)
+  reason       String   @db.VarChar(32) // SALE | STOCK_IN | STOCK_COUNT
+  referenceId  String   @db.VarChar(64)
+  actorId      String   @db.VarChar(64)
+  createdAt    DateTime @default(now())
+  @@index([ingredientId, createdAt])
+  @@index([referenceId])
+}
+
+model AuditLog {
+  id        String   @id @db.VarChar(64)
+  actorId   String   @db.VarChar(64)
+  action    String   @db.VarChar(80)
+  targetId  String?  @db.VarChar(64)
+  createdAt DateTime @default(now())
+  @@index([actorId, createdAt])
+}

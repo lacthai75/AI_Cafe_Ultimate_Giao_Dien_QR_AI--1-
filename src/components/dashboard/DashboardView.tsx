@@ -1,0 +1,32 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight, BadgeCheck, Banknote, Coffee, QrCode, Sparkles, TrendingUp, AlertCircle, ChefHat, ShoppingBasket, Wallet } from "lucide-react";
+import { BarChart } from "@/components/ui";
+import { formatNumber, formatVND, todayISO } from "@/lib/format";
+import { invoiceDate, lowStock, revenueByDay, sum, topProducts, profitBetween } from "@/lib/selectors";
+import { businessInsights } from "@/lib/analytics";
+import { useStore } from "@/store/AppStore";
+
+export function DashboardView() {
+  const { data, currentUser } = useStore();
+  const today = todayISO();
+  const todayInvoices = data.invoices.filter(i => invoiceDate(i) === today);
+  const todayRevenue = sum(todayInvoices.map(i => i.total));
+  const week = revenueByDay(data.invoices, 7);
+  const top = topProducts(data.invoices.filter(i => week.some(w => w.date === invoiceDate(i))), 5);
+  const low = lowStock(data.ingredients);
+  const receivable = sum(data.debts.filter(d => d.type === "receivable").map(d => d.amount - d.paid));
+  const dailyAvg = todayInvoices.length ? todayRevenue / todayInvoices.length : 0;
+  const profit = profitBetween(data, week[0]?.date || today, today);
+  const insight = businessInsights(data);
+  const firstName = currentUser?.name?.trim().split(" ").pop() || "bạn";
+  return <div className="ultimate-page u-dashboard">
+    <div className="u-heading"><div><span className="u-eyebrow">AURA CAFÉ / COMMAND CENTER</span><h1>Xin chào, {firstName} <span>✦</span></h1><p>Chào mừng trở lại. Đây là tình hình kinh doanh của quán hôm nay.</p></div><Link href="/ban-hang" className="u-btn u-btn-dark"><ShoppingBasket size={18}/> Tạo đơn tại quầy <ArrowRight size={16}/></Link></div>
+    <div className="u-hero"><div className="u-hero-info"><span className="u-hero-eyebrow"><BadgeCheck size={16}/> TỔNG QUAN HÔM NAY</span><h2>Vận hành thông minh.<br/><em>Phục vụ tinh tế.</em></h2><p>Một nơi quản lý bán hàng, đơn QR, pha chế, tồn kho và phân tích số liệu.</p><div className="u-hero-ctas"><Link href="/qr-ban">Quản lý QR <ArrowUpRight size={16}/></Link><Link href="/ai-analytics">Khám phá Analytics <Sparkles size={15}/></Link></div></div><div className="u-hero-art"><span className="u-coffee-halo"></span><span className="u-coffee-cup">☕</span><div className="u-hero-floating"><TrendingUp size={16}/> QUẢN LÝ TẬP TRUNG</div></div></div>
+    <div className="u-metric-grid u-dash-metrics"><div className="u-metric"><div className="u-metric-top"><span>DOANH THU HÔM NAY</span><Banknote size={20}/></div><strong>{formatVND(todayRevenue)}</strong><small>{todayInvoices.length} hóa đơn được ghi nhận</small></div><div className="u-metric"><div className="u-metric-top"><span>GIÁ TRỊ ĐƠN TRUNG BÌNH</span><Coffee size={20}/></div><strong>{formatVND(dailyAvg)}</strong><small>Trung bình trên mỗi hóa đơn</small></div><div className="u-metric"><div className="u-metric-top"><span>LỢI NHUẬN ƯỚC TÍNH 7 NGÀY</span><Wallet size={20}/></div><strong>{formatVND(profit.profit)}</strong><small>Đã trừ giá vốn, chi phí, lương</small></div><div className="u-metric"><div className="u-metric-top"><span>CẢNH BÁO NGUYÊN LIỆU</span><AlertCircle size={20}/></div><strong>{low.length}</strong><small>{low.length ? "Cần kiểm tra tồn kho" : "Tất cả đang ổn định"}</small></div></div>
+    <div className="u-dashboard-main"><section className="u-panel u-padding"><div className="u-panel-heading"><div><span className="u-eyebrow">HIỆU SUẤT KINH DOANH</span><h2>Doanh thu 7 ngày gần nhất</h2></div><span className="u-tag">Tổng: {formatVND(sum(week.map(w => w.value)))}</span></div><BarChart data={week.map((w, i) => ({ label: w.date.slice(-5), value: w.value, highlight: i === week.length - 1 }))}/><div className="u-panel-foot"><span>Biểu đồ dữ liệu thực tế trong hệ thống</span><Link href="/bao-cao">Xem báo cáo <ArrowUpRight size={15}/></Link></div></section><section className="u-panel u-padding"><div className="u-panel-heading"><div><span className="u-eyebrow">SẢN PHẨM BÁN CHẠY</span><h2>Top 5 được yêu thích</h2></div><Coffee size={20}/></div><div className="u-top-items">{top.map((p, index) => <div className="u-top-item" key={p.name}><div className="u-top-rank">{String(index + 1).padStart(2,"0")}</div><div><strong>{p.name}</strong><small>{formatVND(p.revenue)} doanh thu</small></div><b>{p.qty} <small>món</small></b></div>)}{!top.length && <p className="muted">Chưa có hóa đơn trong tuần.</p>}</div></section></div>
+    <div className="u-dashboard-bottom"><section className="u-panel u-padding"><div className="u-panel-heading"><div><span className="u-eyebrow">LỐI TẮT NHANH</span><h2>Vận hành trong một chạm</h2></div></div><div className="u-quick-actions"><Link href="/qr-ban"><span className="u-quick-icon"><QrCode/></span><strong>Bàn & QR</strong><small>Mã đặt món</small><ArrowUpRight/></Link><Link href="/pha-che"><span className="u-quick-icon"><ChefHat/></span><strong>Pha chế</strong><small>Đơn trực tiếp</small><ArrowUpRight/></Link><Link href="/ai-analytics"><span className="u-quick-icon"><Sparkles/></span><strong>Analytics</strong><small>Dự báo thử nghiệm</small><ArrowUpRight/></Link><Link href="/kho"><span className="u-quick-icon"><ShoppingBasket/></span><strong>Kho hàng</strong><small>Nguyên liệu</small><ArrowUpRight/></Link></div></section><section className="u-panel u-padding"><div className="u-panel-heading"><div><span className="u-eyebrow">THÔNG TIN CẦN LƯU Ý</span><h2>Gợi ý hôm nay</h2></div></div><div className="u-dashboard-alert"><Sparkles size={20}/><div><strong>{insight.best ? `${insight.best.name} đang được ưa chuộng` : "Chưa đủ dữ liệu bán hàng"}</strong><p>{insight.best ? `Đã bán ${insight.best.qty} món trong 7 ngày.` : "Hãy bắt đầu ghi nhận đơn để theo dõi sản phẩm bán chạy."}</p></div></div><div className="u-dashboard-alert"><AlertCircle size={20}/><div><strong>{low.length} nguyên liệu ở mức cảnh báo</strong><p>{low.slice(0, 2).map(i=>`${i.name} (${formatNumber(i.stock)} ${i.unit})`).join(", ") || "Tồn kho đang ổn định."}</p></div></div><div className="u-dashboard-alert"><Wallet size={20}/><div><strong>Công nợ phải thu: {formatVND(receivable)}</strong><p>Theo dõi thu hồi công nợ và đối soát hóa đơn.</p></div></div></section></div>
+    <div className="u-footline">Café Ultimate · {process.env.NEXT_PUBLIC_DATA_MODE === "database" ? "MySQL" : "Dữ liệu demo trên trình duyệt"} · Chức năng AI đang ở giai đoạn thử nghiệm</div>
+  </div>;
+}

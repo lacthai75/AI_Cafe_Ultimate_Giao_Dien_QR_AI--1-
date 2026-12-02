@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const ts = require('typescript');
+const cache = new Map();
+function load(module) {
+ const filename = path.join(process.cwd(), 'src', ...module.split('/').slice(1)) + '.ts';
+ if (cache.has(module)) return cache.get(module).exports;
+ const code = fs.readFileSync(filename, 'utf8');
+ const js = ts.transpileModule(code, { compilerOptions: {module:ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020}}).outputText;
+ const m = {exports: {}}; cache.set(module,m);
+ const localRequire = name => name.startsWith('@/') ? load(name) : name.startsWith('.') ? load(path.posix.normalize(path.posix.join(path.posix.dirname(module), name))) : require(name);
+ new Function('module','exports','require',js)(m,m.exports,localRequire);
+ return m.exports;
+}
+const { isValidTable, snapshotLines, canTransition, makeDemoOrder, limitOrders, checkQrStock } = load('@/lib/qr');
+const { forecastDaily, replenishment } = load('@/lib/analytics');
+const product = {id:'p1',name:'Cà phê sữa',price:29000,active:true,category:'Cà phê',emoji:'☕',recipe:[{ingredientId:'i1',qty:.02}]};
+const fixture = () => ({ products:[product],ingredients:[{id:'i1',name:'Cà phê',stock:1,minStock:.3,cost:180000,unit:'kg'}],invoices:[{id:'x',createdAt:new Date().toISOString(),items:[{productId:'p1',name:'Cà phê sữa',price:29000,qty:2}],total:58000}], users:[],customers:[],suppliers:[],stockIns:[],expenses:[],debts:[],employees:[],attendance:[] });
+test('Mã bàn QR chỉ nhận bàn có trong danh sách', () => { assert.ok(isValidTable('ban-05')); assert.ok(!isValidTable('ban-99')); assert.ok(!isValidTable('../api')); });
+test('Giá và tên món không lấy từ khách gửi', () => { const v = snapshotLines([product], [{productId:'p1',qty:2,price:1}]); assert.equal(v[0].price,29000); assert.equal(v[0].qty,2); });
+test('Giỏ QR từ chối trùng sản phẩm và số lượng lỗi', () => { assert.throws(()=>snapshotLines([product], [{productId:'p1',qty:1},{productId:'p1',qty:1}])); assert.throws(()=>snapshotLines([product], [{productId:'p1',qty:0}])); assert.throws(()=>snapshotLines([product], [null])); });
+test('Trạng thái pha chế phải theo quy trình', () => { assert.ok(canTransition('pending','preparing')); assert.ok(canTransition('ready','served')); assert.equal(canTransition('served','pending'),false); assert.equal(canTransition('pending','served'),false); });
+test('Đơn QR có mã, snapshot tổng và trạng thái ban đầu', () => { const v = makeDemoOrder('ban-05',snapshotLines([product],[{productId:'p1',qty:2}]),'ít đá'); assert.equal(v.total,58000); assert.equal(v.status,'pending'); assert.equal(v.table,'ban-05'); assert.ok(v.id); });
+test('Dự báo baseline có 14 ngày lịch sử và 7 ngày tương lai', () => { const points = forecastDaily(fixture().invoices, new Date(), 7); assert.equal(points.length,21); assert.equal(points.filter(x => x.forecast !== null).length,7); assert.ok(points.every(x => x.forecast === null || x.forecast >= 0)); });
+test('Nhu cầu nguyên liệu tính từ công thức và hóa đơn, không âm',()=>{const data=fixture(); const r=replenishment(data,7); assert.equal(r.length,1); assert.ok(r[0].usage>0); assert.ok(r[0].buy>=0);});
+
+test('Không xóa đơn đang xử lý khi giới hạn lịch sử',()=>{ const base=makeDemoOrder('ban-01',snapshotLines([product],[{productId:'p1',qty:1}]),''); const old=Array.from({length:5},(_,i)=>({...base,id:String(i),createdAt:new Date(i*1000).toISOString(),status:'served'})); const pending={...base,id:'pending',createdAt:new Date(9999).toISOString()}; const reduced=limitOrders([...old,pending],3); assert.equal(reduced.length,3); assert.ok(reduced.some(o=>o.id==='pending')); });
+
+test('QR đặt món sẽ chặn thiếu kho và tính cả đơn đang chờ',()=>{ const data=fixture(); const tooMany=snapshotLines([product],[{productId:'p1',qty:20}]); assert.deepEqual(checkQrStock(data,[],tooMany), []); const pending=makeDemoOrder('ban-01',tooMany,''); assert.ok(checkQrStock(data,[pending,pending],tooMany).includes('Cà phê')); });
