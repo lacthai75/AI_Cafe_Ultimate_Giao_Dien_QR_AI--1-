@@ -10,7 +10,11 @@ export function guardDbMode() { if (!isDbMode()) throw new ApiError(409, "Chế 
 export function isSameOrigin(request: Request) {
   const origin = request.headers.get("origin");
   if (!origin) return false;
-  try { return new URL(origin).host === new URL(request.url).host; }
+  try {
+    const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+    const host = forwardedHost || new URL(request.url).host;
+    return new URL(origin).host === host;
+  }
   catch { return false; }
 }
 export const qrJson = (orders: QrOrder[]): Prisma.InputJsonValue => orders as unknown as Prisma.InputJsonValue;

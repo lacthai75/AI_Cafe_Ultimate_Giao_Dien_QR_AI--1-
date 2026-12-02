@@ -11,9 +11,11 @@ export async function GET(request: NextRequest) {
     }
   }
   const url = new URL(request.url);
+  const publicUrl = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/$/, "");
   return NextResponse.json({
     hosts: [...hosts],
     protocol: url.protocol.replace(":", ""),
     port: url.port,
+    publicUrl: publicUrl && /^https?:\/\/[^/\s]+$/i.test(publicUrl) ? publicUrl : null,
   });
 }

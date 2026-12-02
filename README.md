@@ -43,7 +43,18 @@ Mở `http://localhost:3000`, đăng nhập tài khoản demo **`chu` / `123456`
 2. Chạy Next trên máy chủ trong cùng mạng Wi-Fi: `npm run dev -- -H 0.0.0.0`.
 3. Lấy IPv4 của máy tính bằng `ipconfig` (ví dụ `192.168.1.8`), kiểm tra firewall cho phép kết nối port 3000.
 4. Trên màn **Bàn & đặt món QR**, ở ô *Địa chỉ website*, nhập `http://192.168.1.8:3000` thay vì localhost. Mã QR sẽ thay đổi theo địa chỉ đó.
-5. Máy tính và điện thoại phải truy cập được cùng host. Chưa dùng QR token ký nên **không mở cổng đặt món công khai trên Internet**.
+5. Máy tính và điện thoại phải truy cập được cùng host.
+
+### Truy cập QR từ Internet
+
+Để khách ngoài mạng quét QR được, đặt địa chỉ công khai trong `.env.local`:
+
+```dotenv
+NEXT_PUBLIC_APP_URL=https://qr-quan-cua-ban.example.com
+NEXT_PUBLIC_DATA_MODE=database
+```
+
+Sau đó triển khai ứng dụng bằng HTTPS và MySQL, hoặc mở qua dịch vụ tunnel có HTTPS. Restart Next.js sau khi thay đổi `.env.local`. `NEXT_PUBLIC_APP_URL` phải trỏ đến website đang chạy; địa chỉ LAN hoặc `localhost` không truy cập được từ thiết bị ngoài mạng.
 
 ## 3. Chạy cùng MySQL 8 (cần cài & kiểm thử trên máy bạn)
 

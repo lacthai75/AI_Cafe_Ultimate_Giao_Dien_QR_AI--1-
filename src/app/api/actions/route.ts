@@ -13,7 +13,9 @@ export const maxDuration = 30;
 
 function isSameOrigin(request: NextRequest) {
   const origin = request.headers.get("origin");
-  return !!origin && new URL(origin).host === request.nextUrl.host;
+  if (!origin) return false;
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  return new URL(origin).host === (forwardedHost || request.nextUrl.host);
 }
 export async function POST(request: NextRequest) {
   try {
