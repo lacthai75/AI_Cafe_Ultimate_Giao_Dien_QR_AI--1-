@@ -123,3 +123,5 @@ Kết quả môi trường tạo ZIP:
 ## 6. Tiếp tục phát triển
 
 QR token ký, bảng `orders` và `order_items` riêng, realtime WebSocket/SSE, thanh toán có xác minh webhook, dự báo ML cần dữ liệu đủ dài và backtest, chatbot với API phân quyền, đa chi nhánh, E2E và HTTPS.
+npm run build
+npm start
