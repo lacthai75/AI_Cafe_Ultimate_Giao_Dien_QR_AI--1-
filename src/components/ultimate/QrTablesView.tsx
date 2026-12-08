@@ -4,52 +4,103 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check, Coffee, Copy, ExternalLink, Printer, ScanLine } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import { QR_TABLES, tableLabel } from "@/lib/qr";
+import { isUsableQrOrigin, QR_TABLES, tableLabel } from "@/lib/qr";
 import { useOrderBoard } from "./OrderBoard";
+
+type NetworkHost = { name: string; address: string; url: string };
+type NetworkResponse = {
+  error?: unknown;
+  hosts?: unknown;
+  interfaces?: unknown;
+  protocol?: unknown;
+  port?: unknown;
+  publicUrl?: unknown;
+};
+
+const isNetworkHost = (value: unknown): value is Omit<NetworkHost, "url"> =>
+  typeof value === "object" && value !== null
+  && "name" in value && typeof value.name === "string"
+  && "address" in value && typeof value.address === "string";
 
 export function QrTablesView() {
   const { orders, loading, error } = useOrderBoard();
   const [selected, setSelected] = useState(QR_TABLES[0]);
-  const [origin, setOrigin] = useState("http://localhost:3000");
+  const [origin, setOrigin] = useState("");
   const [copied, setCopied] = useState(false);
   const [customOrigin, setCustomOrigin] = useState("");
+  const [networkHosts, setNetworkHosts] = useState<NetworkHost[]>([]);
+  const [selectedNetworkUrl, setSelectedNetworkUrl] = useState("");
   const [networkError, setNetworkError] = useState("");
+  const [addressReady, setAddressReady] = useState(false);
 
   useEffect(() => {
-    const currentOrigin = window.location.origin;
-    setOrigin(currentOrigin);
-    const publicUrl = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/$/, "");
-    if (publicUrl && /^https?:\/\/[^/\s]+$/i.test(publicUrl)) {
-      setCustomOrigin(publicUrl);
-      return;
-    }
-    const isLocalHost = /^https?:\/\/(?:localhost|127\.0\.0\.1)(:\d+)?$/i.test(currentOrigin);
-    if (!isLocalHost) return;
-    void fetch("/api/qr/network", { cache: "no-store" }).then(async response => {
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error || "Không xác định được địa chỉ mạng cho mã QR.");
-      if (!Array.isArray(body.hosts) || body.hosts.length === 0) {
-        setNetworkError("Không tìm thấy địa chỉ mạng nội bộ. Hãy nhập địa chỉ công khai hoặc IP LAN bên dưới.");
+    let active = true;
+    const initializeQrOrigin = async () => {
+      const currentOrigin = window.location.origin;
+      setOrigin(currentOrigin);
+      const configuredUrl = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/$/, "");
+      if (configuredUrl && isUsableQrOrigin(configuredUrl)) {
+        setCustomOrigin(configuredUrl);
+        setAddressReady(true);
         return;
       }
-      if (typeof body.publicUrl === "string" && /^https?:\/\/[^/\s]+$/i.test(body.publicUrl)) {
-        setCustomOrigin(body.publicUrl);
+      if (isUsableQrOrigin(currentOrigin)) {
+        setAddressReady(true);
         return;
       }
-      setCustomOrigin(`${body.protocol || "http"}://${body.hosts[0]}${body.port ? `:${body.port}` : ""}`);
-      setNetworkError("");
-    }).catch(fetchError => {
-      setNetworkError(fetchError instanceof Error ? fetchError.message : "Không xác định được địa chỉ mạng cho mã QR.");
-    });
+
+      try {
+        const response = await fetch("/api/qr/network", { cache: "no-store" });
+        const body = await response.json() as NetworkResponse;
+        if (!response.ok) {
+          throw new Error(typeof body.error === "string" ? body.error : "Không xác định được địa chỉ mạng cho mã QR.");
+        }
+        if (typeof body.publicUrl === "string" && isUsableQrOrigin(body.publicUrl)) {
+          if (active) setCustomOrigin(body.publicUrl);
+          return;
+        }
+
+        const interfaces = Array.isArray(body.interfaces)
+          ? body.interfaces.filter(isNetworkHost)
+          : Array.isArray(body.hosts)
+            ? body.hosts.filter((host): host is string => typeof host === "string").map(address => ({ name: "Mạng LAN", address }))
+            : [];
+        const protocol = body.protocol === "https" ? "https" : "http";
+        const port = typeof body.port === "string" && body.port ? `:${body.port}` : "";
+        const hosts = interfaces
+          .filter(host => !host.address.startsWith("169.254."))
+          .map(host => ({ ...host, url: `${protocol}://${host.address}${port}` }));
+        if (!active) return;
+        setNetworkHosts(hosts);
+        if (hosts.length === 0) {
+          setNetworkError("Không tìm thấy IP LAN phù hợp. Hãy nhập IP LAN hoặc địa chỉ website bên dưới.");
+          return;
+        }
+        setSelectedNetworkUrl(hosts[0].url);
+        setCustomOrigin(hosts[0].url);
+        setNetworkError("");
+      } catch (fetchError) {
+        if (active) {
+          setNetworkError(fetchError instanceof Error ? fetchError.message : "Không xác định được địa chỉ mạng cho mã QR.");
+        }
+      } finally {
+        if (active) setAddressReady(true);
+      }
+    };
+    void initializeQrOrigin();
+    return () => { active = false; };
   }, []);
 
   useEffect(() => () => { document.body.classList.remove("printing-qr"); }, []);
 
   const baseUrl = customOrigin.trim().replace(/\/$/, "") || origin;
-  const validBase = /^https?:\/\/[^/\s]+$/i.test(baseUrl);
-  const tableUrl = (table: string) => `${validBase ? baseUrl : origin}/dat-mon/${table}`;
+  const qrReady = addressReady && isUsableQrOrigin(baseUrl);
+  const tableUrl = (table: string) => qrReady ? `${baseUrl}/dat-mon/${table}` : "";
   const url = tableUrl(selected);
+  const invalidOrigin = Boolean(customOrigin && !isUsableQrOrigin(customOrigin))
+    || (addressReady && !customOrigin && !isUsableQrOrigin(origin));
   const printQrCodes = () => {
+    if (!qrReady) return;
     const clearPrintClass = () => document.body.classList.remove("printing-qr");
     document.body.classList.add("printing-qr");
     window.addEventListener("afterprint", clearPrintClass, { once: true });
@@ -65,7 +116,7 @@ export function QrTablesView() {
           <p>Khách quét QR, chọn món trên điện thoại. Đơn mới xuất hiện tại màn hình pha chế.</p>
         </div>
         <div className="u-qr-actions">
-          <button className="u-btn u-btn-outline" type="button" onClick={printQrCodes}>
+          <button className="u-btn u-btn-outline" type="button" onClick={printQrCodes} disabled={!qrReady}>
             <Printer size={17} aria-hidden="true"/> In 12 mã QR · A4
           </button>
           <Link className="u-btn u-btn-dark" href="/pha-che"><ScanLine size={17} aria-hidden="true"/> Mở màn hình pha chế</Link>
@@ -104,22 +155,51 @@ export function QrTablesView() {
         <aside className="u-panel u-qr-preview">
           <span className="u-eyebrow">MÃ ĐẶT MÓN CỦA BÀN</span>
           <h2>{tableLabel(selected)}</h2>
-          <div className="u-qr-code"><QRCodeSVG value={url} size={212} level="M" includeMargin title={`Mã đặt món ${tableLabel(selected)}`}/></div>
+          <div className={`u-qr-code${qrReady ? "" : " u-qr-unavailable"}`}>
+            {qrReady
+              ? <QRCodeSVG value={url} size={212} level="M" includeMargin title={`Mã đặt món ${tableLabel(selected)}`}/>
+              : <span role="status">{addressReady ? "Nhập IP LAN hoặc địa chỉ website để tạo mã QR." : "Đang tìm địa chỉ mạng..."}</span>}
+          </div>
           <p>Hướng camera điện thoại vào mã để mở thực đơn.</p>
+          {networkHosts.length > 0 && (
+            <>
+              <label className="u-url-label" htmlFor="qr-network-host">Chọn IP mạng Wi-Fi/LAN</label>
+              <select
+                id="qr-network-host"
+                className="u-origin-input"
+                value={selectedNetworkUrl}
+                onChange={event => {
+                  setSelectedNetworkUrl(event.target.value);
+                  if (event.target.value) setCustomOrigin(event.target.value);
+                }}
+              >
+                {networkHosts.map(host => (
+                  <option key={host.url} value={host.url}>{host.name} — {host.address}</option>
+                ))}
+                <option value="">Tùy chỉnh địa chỉ bên dưới</option>
+              </select>
+            </>
+          )}
           <label className="u-url-label" htmlFor="qr-origin">Địa chỉ công khai hoặc IP LAN</label>
           <input
             id="qr-origin"
             className="u-origin-input"
             value={customOrigin}
-            onChange={event => { setCustomOrigin(event.target.value); setNetworkError(""); }}
-            placeholder={origin}
-            aria-invalid={Boolean(customOrigin && !validBase)}
+            onChange={event => {
+              const nextOrigin = event.target.value;
+              setCustomOrigin(nextOrigin);
+              setSelectedNetworkUrl(networkHosts.find(host => host.url === nextOrigin.trim().replace(/\/$/, ""))?.url ?? "");
+              setNetworkError("");
+            }}
+            placeholder={origin || "http://192.168.1.10:3000"}
+            aria-invalid={invalidOrigin}
           />
-          {customOrigin && !validBase && <p className="u-qr-input-error" role="alert">Nhập địa chỉ hợp lệ, ví dụ: https://quancafe.vn hoặc http://192.168.1.10:3000</p>}
+          {invalidOrigin && <p className="u-qr-input-error" role="alert">Địa chỉ không hợp lệ hoặc đang trỏ tới localhost. Hãy nhập website hoặc IP LAN mà điện thoại truy cập được.</p>}
           <div className="u-url">{url}</div>
           <button
             className="u-btn u-btn-dark"
             type="button"
+            disabled={!qrReady}
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(url);
@@ -147,7 +227,7 @@ export function QrTablesView() {
           {QR_TABLES.map(table => (
             <article className="u-qr-print-card" key={table}>
               <h2>{tableLabel(table)}</h2>
-              <QRCodeSVG value={tableUrl(table)} size={150} level="M" includeMargin title={`Mã đặt món ${tableLabel(table)}`}/>
+              {qrReady && <QRCodeSVG value={tableUrl(table)} size={150} level="M" includeMargin title={`Mã đặt món ${tableLabel(table)}`}/>}
               <p>Quét để xem thực đơn</p>
             </article>
           ))}

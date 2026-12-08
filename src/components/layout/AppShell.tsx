@@ -21,7 +21,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => setMenuOpen(false), [pathname]);
 
   if (!ready || !currentUser) {
-    return <div className="empty" style={{ paddingTop: 120 }}>Đang tải...</div>;
+    return <div className="empty" role="status" aria-live="polite" style={{ paddingTop: 120 }}>Đang tải...</div>;
   }
 
   return (

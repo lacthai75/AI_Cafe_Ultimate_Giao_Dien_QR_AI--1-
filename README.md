@@ -42,8 +42,8 @@ Mở `http://localhost:3000`, đăng nhập tài khoản demo **`chu` / `123456`
 1. Bật chế độ **MySQL** (phần dưới) để đơn được chia sẻ giữa các thiết bị.
 2. Chạy Next trên máy chủ trong cùng mạng Wi-Fi: `npm run dev -- -H 0.0.0.0`.
 3. Lấy IPv4 của máy tính bằng `ipconfig` (ví dụ `192.168.1.8`), kiểm tra firewall cho phép kết nối port 3000.
-4. Trên màn **Bàn & đặt món QR**, ở ô *Địa chỉ website*, nhập `http://192.168.1.8:3000` thay vì localhost. Mã QR sẽ thay đổi theo địa chỉ đó.
-5. Máy tính và điện thoại phải truy cập được cùng host.
+4. Trên màn **Bàn & đặt món QR**, chọn đúng giao diện Wi-Fi/LAN trong danh sách IP. Ứng dụng tự ưu tiên Wi-Fi; nếu điện thoại vẫn không truy cập được, nhập thủ công `http://192.168.1.8:3000` vào ô địa chỉ. Mã QR sẽ đổi theo địa chỉ đã chọn.
+5. Máy tính và điện thoại phải cùng mạng Wi-Fi; firewall cần cho phép kết nối đến port 3000.
 
 ### Truy cập QR từ Internet
 

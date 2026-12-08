@@ -1,11 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, Coffee, Minus, Plus, Search, ShoppingBag, Sparkles } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { formatVND } from "@/lib/format";
 import { DATA_MODE, isValidTable, tableLabel, type QrCartLine } from "@/lib/qr";
 import type { Product } from "@/lib/types";
+
+function normalizeSearch(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/gi, "d")
+    .toLocaleLowerCase("vi");
+}
 
 export function GuestOrderView({ table }: { table: string }) {
   const [products, setProducts] = useState<Product[]>([]);
@@ -20,12 +28,13 @@ export function GuestOrderView({ table }: { table: string }) {
   const [reviewOpen, setReviewOpen] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [checkoutError, setCheckoutError] = useState("");
+  const checkoutInFlight = useRef(false);
   const categories = useMemo(() => ["Tất cả", ...new Set(products.map(product => product.category))], [products]);
   const visibleProducts = useMemo(() => {
-    const searchTerm = query.trim().toLocaleLowerCase("vi");
+    const searchTerm = normalizeSearch(query.trim());
     return products.filter(product =>
       (activeCategory === "Tất cả" || product.category === activeCategory)
-      && product.name.toLocaleLowerCase("vi").includes(searchTerm),
+      && normalizeSearch(product.name).includes(searchTerm),
     );
   }, [activeCategory, products, query]);
   const total = useMemo(
@@ -69,7 +78,8 @@ export function GuestOrderView({ table }: { table: string }) {
   }
 
   async function checkout() {
-    if (!cart.length || busy || !isValidTable(table)) return;
+    if (!cart.length || busy || checkoutInFlight.current || !isValidTable(table)) return;
+    checkoutInFlight.current = true;
     setBusy(true);
     setCheckoutError("");
     try {
@@ -86,6 +96,7 @@ export function GuestOrderView({ table }: { table: string }) {
     } catch (error) {
       setCheckoutError(error instanceof Error ? error.message : "Có lỗi khi đặt món.");
     } finally {
+      checkoutInFlight.current = false;
       setBusy(false);
     }
   }
@@ -192,7 +203,7 @@ export function GuestOrderView({ table }: { table: string }) {
         <button
           className="u-btn u-btn-dark"
           type="button"
-          disabled={!cart.length || loading || Boolean(loadError)}
+          disabled={!cart.length || loading || Boolean(loadError) || busy}
           onClick={() => { setCheckoutError(""); setReviewOpen(true); }}
         >
           <ShoppingBag size={18} aria-hidden="true"/> Xem giỏ hàng
@@ -200,7 +211,7 @@ export function GuestOrderView({ table }: { table: string }) {
       </div>
 
       {reviewOpen && (
-        <Modal title="Xem lại đơn hàng" onClose={() => setReviewOpen(false)}>
+        <Modal title="Xem lại đơn hàng" onClose={() => { if (!busy) setReviewOpen(false); }}>
           <div className="u-guest-review">
             {cart.map(item => {
               const product = products.find(candidate => candidate.id === item.productId);
@@ -233,7 +244,7 @@ export function GuestOrderView({ table }: { table: string }) {
           </div>
           <div className="u-guest-review-footer">
             <button className="u-btn u-btn-outline" type="button" disabled={busy} onClick={() => setReviewOpen(false)}>Tiếp tục chọn món</button>
-            <button className="u-btn u-btn-dark" type="button" disabled={!cart.length || busy} onClick={() => void checkout()}>
+            <button className="u-btn u-btn-dark" type="button" disabled={!cart.length || busy} aria-busy={busy} onClick={() => void checkout()}>
               {busy ? "Đang gửi đơn..." : "Xác nhận gửi đơn"}
             </button>
           </div>

@@ -25,6 +25,7 @@ export const ANALYTICS_QUICK_QUESTIONS = [
   "Giá trị hàng tồn kho hiện tại?",
   "Tổng lương nhân viên tháng này?",
   "Tổng giờ công tháng này?",
+  "Cách thêm khách hàng?",
 ];
 
 function normalizeQuestion(question: string): string {
@@ -188,6 +189,10 @@ export function answerAnalytics(data: Data, question: string): string {
     const needs = replenishment(data).filter(i => i.buy > 0);
     if (!needs.length) return "Hiện không có nguyên liệu nào đạt ngưỡng cần nhập theo đề xuất 7 ngày.";
     return `Cần xem xét ${needs.length} nguyên liệu: ${needs.slice(0, 5).map(i => `${i.name} nhập thêm khoảng ${Math.ceil(i.buy * 100) / 100} ${i.unit}`).join("; ")}.`;
+  }
+
+  if (/(cach (them|tao|dang ky)|them khach hang|tao ho so khach hang|add customer)/.test(q)) {
+    return "Để thêm khách hàng, mở mục Khách hàng (hoặc /khach-hang), chọn “Thêm khách hàng”, nhập Họ tên và Số điện thoại (bắt buộc). Điểm tích luỹ mặc định là 0, Ghi chú không bắt buộc. Chọn “Lưu” để hoàn tất.";
   }
 
   if (/(khach hang|customer|khach mua|than thiet)/.test(q)) {
