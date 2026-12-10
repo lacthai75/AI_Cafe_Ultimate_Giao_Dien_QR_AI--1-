@@ -5,7 +5,7 @@ import { CheckCircle2, Coffee, Minus, Plus, Search, ShoppingBag, Sparkles } from
 import { Modal } from "@/components/ui/Modal";
 import { formatVND } from "@/lib/format";
 import { DATA_MODE, isValidTable, tableLabel, type QrCartLine } from "@/lib/qr";
-import type { Product } from "@/lib/types";
+import type { PaymentMethod, Product } from "@/lib/types";
 
 function normalizeSearch(value: string) {
   return value
@@ -28,6 +28,7 @@ export function GuestOrderView({ table }: { table: string }) {
   const [reviewOpen, setReviewOpen] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [checkoutError, setCheckoutError] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const checkoutInFlight = useRef(false);
   const categories = useMemo(() => ["Tất cả", ...new Set(products.map(product => product.category))], [products]);
   const visibleProducts = useMemo(() => {
@@ -86,7 +87,7 @@ export function GuestOrderView({ table }: { table: string }) {
       const response = await fetch("/api/qr/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ table, items: cart, note }),
+        body: JSON.stringify({ table, items: cart, note, paymentMethod }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Không gửi được đơn.");
@@ -112,7 +113,7 @@ export function GuestOrderView({ table }: { table: string }) {
           <CheckCircle2 size={58} aria-hidden="true"/>
           <h1>Đặt món thành công!</h1>
           <p>Đơn <strong>{orderCode}</strong> của {tableLabel(table)} đã được chuyển đến quầy pha chế.</p>
-          <p>Nhân viên sẽ xác nhận và phục vụ tại bàn. Thanh toán tại quầy khi nhận món.</p>
+          <p>Nhân viên sẽ xác nhận và phục vụ tại bàn. Phương thức thanh toán: <strong>{paymentMethod === "cash" ? "Tiền mặt" : paymentMethod === "transfer" ? "Chuyển khoản" : "Thẻ"}</strong>.</p>
           <button className="u-btn u-btn-dark" onClick={() => { setOrderCode(""); setNote(""); }}>Đặt thêm món</button>
         </div>
       </div>
@@ -238,8 +239,32 @@ export function GuestOrderView({ table }: { table: string }) {
             />
             {checkoutError && <div className="u-error" role="alert">{checkoutError}</div>}
             <div className="u-guest-total"><span>Tổng cộng</span><strong>{formatVND(total)}</strong></div>
+            <div className="u-guest-payment">
+              <span>Phương thức thanh toán</span>
+              <div className="u-guest-payment-options" role="radiogroup" aria-label="Phương thức thanh toán">
+                {([
+                  { id: "cash", label: "Tiền mặt" },
+                  { id: "transfer", label: "Chuyển khoản" },
+                  { id: "card", label: "Thẻ" },
+                ] as { id: PaymentMethod; label: string }[]).map(method => (
+                  <button
+                    key={method.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={paymentMethod === method.id}
+                    className={paymentMethod === method.id ? "active" : ""}
+                    onClick={() => setPaymentMethod(method.id)}
+                  >
+                    {method.label}
+                  </button>
+                ))}
+              </div>
+              {DATA_MODE === "database" && paymentMethod !== "cash" && (
+                <small>Phương thức này cần nhân viên đối chiếu khi nhận thanh toán. Hệ thống chưa tích hợp xác thực trực tuyến.</small>
+              )}
+            </div>
             <p className="u-guest-footnote">
-              Chỉ đặt món, chưa thanh toán trực tuyến · {DATA_MODE === "demo" ? "Demo trong cùng trình duyệt" : "Đồng bộ MySQL"}
+              Thanh toán được ghi nhận khi nhân viên xác nhận hoàn thành đơn · {DATA_MODE === "demo" ? "Demo trong cùng trình duyệt" : "Đồng bộ MySQL"}
             </p>
           </div>
           <div className="u-guest-review-footer">

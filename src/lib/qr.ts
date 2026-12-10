@@ -1,11 +1,11 @@
-import type { Data, Product } from "@/lib/types";
+import type { Data, PaymentMethod, Product } from "@/lib/types";
 
 export type QrStatus = "pending" | "preparing" | "ready" | "served" | "cancelled";
 export type QrLine = { productId: string; name: string; price: number; qty: number };
 export type QrOrder = {
   id: string; code: string; table: string; createdAt: string; updatedAt: string;
   status: QrStatus; items: QrLine[]; total: number; note: string; invoiceCode?: string;
-  source?: "qr" | "pos";
+  source?: "qr" | "pos"; paymentMethod?: PaymentMethod; paymentStatus?: "unpaid" | "paid";
 };
 export type QrCartLine = { productId: string; qty: number };
 export const QR_KEY = "ai-cafe-ultimate:qr-orders:v2";
@@ -82,12 +82,13 @@ export function saveDemoOrders(orders: QrOrder[]): void {
   localStorage.setItem(QR_KEY, JSON.stringify(limitOrders(orders)));
   window.dispatchEvent(new Event("ai-cafe-qr-updated"));
 }
-export function makeDemoOrder(table: string, items: QrLine[], note: string): QrOrder {
+export function makeDemoOrder(table: string, items: QrLine[], note: string, paymentMethod: PaymentMethod = "cash"): QrOrder {
   const timestamp = new Date().toISOString();
   const uuid = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
   return {
     id: uuid, code: `QR-${uuid.slice(0, 8).toUpperCase()}`, table, createdAt: timestamp, updatedAt: timestamp,
     status: "pending", items, total: items.reduce((sum, it) => sum + it.price * it.qty, 0), note: note.slice(0, 240), source: "qr",
+    paymentMethod, paymentStatus: "unpaid",
   };
 }
 

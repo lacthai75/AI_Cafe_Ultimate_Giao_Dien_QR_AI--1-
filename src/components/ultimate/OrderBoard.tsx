@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { DATA_MODE, type QrOrder, type QrStatus, canTransition } from "@/lib/qr";
 import { useStore } from "@/store/AppStore";
+import type { PaymentMethod } from "@/lib/types";
 
 export function useOrderBoard() {
   const [orders, setOrders] = useState<QrOrder[]>([]);
@@ -38,18 +39,18 @@ export function useOrderBoard() {
     return () => { clearInterval(timer); window.removeEventListener("storage", local); window.removeEventListener("ai-cafe-qr-updated", local); };
   }, [refresh]);
 
-  const transition = useCallback(async (order: QrOrder, next: QrStatus) => {
+  const transition = useCallback(async (order: QrOrder, next: QrStatus, paymentMethod: PaymentMethod = order.paymentMethod ?? "cash") => {
     if (!canTransition(order.status, next) || busy) return;
     setBusy(order.id); setError("");
     try {
       if (DATA_MODE === "demo") {
         if (next === "served" && order.source !== "pos") {
-          await createInvoice({ items: order.items.map(i => ({ ...i })), discount: 0, method: "cash", table: order.table });
+          await createInvoice({ items: order.items.map(i => ({ ...i })), discount: 0, method: paymentMethod, table: order.table });
         }
       }
       const response = await fetch("/api/qr/orders", {
         method: "PATCH", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: order.id, status: next }),
+        body: JSON.stringify({ id: order.id, status: next, ...(next === "served" ? { paymentMethod } : {}) }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Không cập nhật được đơn.");

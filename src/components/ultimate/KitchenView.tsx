@@ -60,7 +60,12 @@ function OrderCard({
       </div>
       {order.note && order.source !== "pos" && <p className="u-ticket-note">{order.note}</p>}
       <div className="u-ticket-bottom">
-        <strong>{formatVND(order.total)}</strong>
+        <div className="u-ticket-payment">
+          <strong>{formatVND(order.total)}</strong>
+          {order.source !== "pos" && (
+            <span>{order.paymentStatus === "paid" ? "Đã thanh toán" : `Thanh toán: ${order.paymentMethod === "transfer" ? "Chuyển khoản" : order.paymentMethod === "card" ? "Thẻ" : "Tiền mặt"}`}</span>
+          )}
+        </div>
         <button type="button" disabled={busy} className="u-action" onClick={() => onMove(order, next)}>
           {busy ? "Đang lưu..." : actionLabel} <ArrowRight size={17} aria-hidden="true"/>
         </button>

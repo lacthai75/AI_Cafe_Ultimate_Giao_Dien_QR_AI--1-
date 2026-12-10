@@ -534,6 +534,9 @@ body { background: var(--bg); }
 .u-ticket-note { padding: 10px 12px; background: #f7efe5; color: #65472f; border-radius: 8px; font-size: 13px; }
 .u-ticket-bottom { display: flex; justify-content: space-between; align-items: center; gap: 5px; padding: 13px 0 4px; }
 .u-ticket-bottom > strong { color: #55351e; font-size: 15px; white-space: nowrap; }
+.u-ticket-payment { display: grid; gap: 3px; }
+.u-ticket-payment strong { color: #55351e; font-size: 15px; }
+.u-ticket-payment span { color: #80654f; font-size: 11px; }
 .u-action { background: #704426; color: white; min-height: 48px; padding: 10px 13px; font-size: 13px; font-weight: 700; border: 0; border-radius: 9px; display: flex; align-items: center; gap: 7px; }
 .u-action:hover:not(:disabled) { background: #54331f; }
 .u-cancel { display: flex; align-items: center; justify-content: center; gap: 5px; margin-left: auto; min-height: 42px; font-size: 12px; color: #8b493b; padding: 6px 5px; border: 0; background: transparent; }
@@ -628,6 +631,12 @@ body { background: var(--bg); }
 .u-guest-total { display: flex; justify-content: space-between; align-items: center; margin: 4px 0; }
 .u-guest-total span { color: var(--muted); font-weight: 700; }
 .u-guest-total strong { font-size: 22px; color: var(--ink); }
+.u-guest-payment { display: grid; gap: 9px; }
+.u-guest-payment > span { font-weight: 700; font-size: 14px; }
+.u-guest-payment-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.u-guest-payment-options button { min-height: 44px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-weight: 700; }
+.u-guest-payment-options button.active { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-dark); }
+.u-guest-payment small { color: var(--muted); line-height: 1.45; }
 .u-guest-footnote { color: var(--muted); text-align: center; font-size: 12px; margin: 0; }
 .u-guest-review-footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .u-guest-success { max-width: 500px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; margin: 13vh auto; padding: 45px 35px; text-align: center; box-shadow: var(--shadow); }
@@ -662,6 +671,8 @@ body { background: var(--bg); }
   .u-ticket { padding: 15px; }
   .u-ticket-bottom { align-items: stretch; flex-direction: column; }
   .u-ticket-bottom > strong { font-size: 16px; }
+  .u-ticket-payment strong { font-size: 16px; }
+  .u-guest-payment-options { grid-template-columns: 1fr; }
   .u-action { width: 100%; justify-content: center; }
 }
 .u-url-label { display: block; text-align: left; margin: 13px 0 6px; font-size: 11px; color: #657d6b; font-weight: 700; }

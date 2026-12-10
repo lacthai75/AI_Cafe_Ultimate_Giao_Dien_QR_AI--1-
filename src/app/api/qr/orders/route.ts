@@ -79,6 +79,8 @@ export async function POST(request: NextRequest) {
     if (!isValidTable(body?.table)) throw new ApiError(400, "Mã bàn không hợp lệ.");
     if (!Array.isArray(body.items) || body.items.length > 30) throw new ApiError(400, "Giỏ hàng không hợp lệ.");
     if (typeof body.note !== "string" || body.note.length > 240) throw new ApiError(400, "Ghi chú quá dài.");
+    if (body.paymentMethod !== undefined && !["cash", "transfer", "card"].includes(body.paymentMethod)) throw new ApiError(400, "Phương thức thanh toán không hợp lệ.");
+    const paymentMethod = body.paymentMethod ?? "cash";
     const cart = body.items.map((it: Record<string, unknown>) => ({ productId: it?.productId, qty: it?.qty }));
     if (process.env.NEXT_PUBLIC_DATA_MODE !== "database") {
       const data = (await import("@/lib/seed")).buildSeed();
@@ -86,7 +88,7 @@ export async function POST(request: NextRequest) {
       const previous = demoOrders();
       const missing = checkQrStock(data, previous, items);
       if (missing.length) throw new ApiError(409, `Không đủ nguyên liệu: ${missing.join(", ")}.`);
-      const order = makeDemoOrder(body.table, items, body.note);
+      const order = makeDemoOrder(body.table, items, body.note, paymentMethod);
       demoState.__auraQrDemoOrders = limitOrders([...previous, order]);
       return NextResponse.json({ order }, { status: 201 });
     }
@@ -102,7 +104,7 @@ export async function POST(request: NextRequest) {
           const previous = ordersFromJson(state?.payload);
           const missing = checkQrStock(main.payload as unknown as Data, previous, items);
           if (missing.length) throw new ApiError(409, `Không đủ nguyên liệu: ${missing.join(", ")}.`);
-          const order = makeDemoOrder(body.table, items, body.note);
+          const order = makeDemoOrder(body.table, items, body.note, paymentMethod);
           const payload = qrJson(limitOrders([...previous, order]));
           if (state) {
             const changed = await tx.appState.updateMany({ where: { id: QR_STATE_ID, version: state.version }, data: { payload, version: { increment: 1 } } });
@@ -122,11 +124,18 @@ export async function PATCH(request: NextRequest) {
     if (process.env.NEXT_PUBLIC_DATA_MODE !== "database") {
       const body = await request.json();
       if (typeof body.id !== "string" || !["preparing", "ready", "served", "cancelled"].includes(body.status)) throw new ApiError(400, "Trạng thái không hợp lệ.");
+      if (body.paymentMethod !== undefined && !["cash", "transfer", "card"].includes(body.paymentMethod)) throw new ApiError(400, "Phương thức thanh toán không hợp lệ.");
       const orders = demoOrders();
       const order = orders.find(o => o.id === body.id);
       if (!order) throw new ApiError(404, "Không tìm thấy đơn.");
       if (!canTransition(order.status, body.status)) throw new ApiError(409, "Đơn đã thay đổi trạng thái, hãy tải lại.");
-      const updated = { ...order, status: body.status as QrStatus, updatedAt: new Date().toISOString(), ...(body.status === "served" ? { invoiceCode: "Đã lưu hóa đơn demo" } : {}) };
+      const paymentMethod = body.paymentMethod ?? order.paymentMethod ?? "cash";
+      const updated = {
+        ...order,
+        status: body.status as QrStatus,
+        updatedAt: new Date().toISOString(),
+        ...(body.status === "served" ? { invoiceCode: "Đã lưu hóa đơn demo", paymentMethod, paymentStatus: "paid" as const } : { paymentMethod }),
+      };
       demoState.__auraQrDemoOrders = orders.map(o => o.id === body.id ? updated : o);
       return NextResponse.json({ order: updated });
     }
@@ -134,6 +143,8 @@ export async function PATCH(request: NextRequest) {
     const user = await assertStaff();
     const body = await request.json();
     if (typeof body.id !== "string" || body.id.length > 64 || !["preparing", "ready", "served", "cancelled"].includes(body.status)) throw new ApiError(400, "Trạng thái không hợp lệ.");
+    if (body.paymentMethod !== undefined && !["cash", "transfer", "card"].includes(body.paymentMethod)) throw new ApiError(400, "Phương thức thanh toán không hợp lệ.");
+    const paymentMethod = body.paymentMethod ?? "cash";
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
         const updated = await db.$transaction(async tx => {
@@ -155,7 +166,14 @@ export async function PATCH(request: NextRequest) {
             invoiceCode = applied.result && "code" in applied.result ? applied.result.code : undefined;
             for (const movement of applied.stockLogs) await tx.stockMovement.create({ data: { id: randomUUID(), ingredientId: movement.ingredientId, delta: new Prisma.Decimal(movement.delta), reason: movement.reason, referenceId: movement.referenceId, actorId: user.id } });
           }
-          const nextOrder = { ...order, status: body.status as QrStatus, updatedAt: new Date().toISOString(), ...(invoiceCode ? { invoiceCode } : {}) };
+          const nextOrder = {
+            ...order,
+            status: body.status as QrStatus,
+            updatedAt: new Date().toISOString(),
+            paymentMethod,
+            ...(body.status === "served" ? { paymentStatus: "paid" as const } : {}),
+            ...(invoiceCode ? { invoiceCode } : {}),
+          };
           const updatedOrders = orders.map(o => o.id === body.id ? nextOrder : o);
           const res = await tx.appState.updateMany({ where: { id: QR_STATE_ID, version: queue.version }, data: { payload: qrJson(updatedOrders), version: { increment: 1 } } });
           if (res.count !== 1) throw new ApiError(409, "QR_CONFLICT");
